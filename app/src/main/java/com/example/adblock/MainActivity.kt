@@ -9,11 +9,13 @@ import android.os.Looper
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var button: Button
+    private lateinit var log: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() { refresh(); handler.postDelayed(this, 1000) }
@@ -29,6 +31,8 @@ class MainActivity : Activity() {
             setPadding(48, 48, 48, 48)
             addView(status)
             addView(button)
+            log = TextView(this@MainActivity).apply { textSize = 12f; typeface = android.graphics.Typeface.MONOSPACE }
+            addView(ScrollView(this@MainActivity).apply { addView(log) }, LinearLayout.LayoutParams(-1, 0, 1f))
         })
     }
 
@@ -39,6 +43,7 @@ class MainActivity : Activity() {
         val on = AdBlockVpnService.running
         status.text = if (on) "Защита включена\nЗаблокировано запросов: ${AdBlockVpnService.blockedCount.get()}"
                       else "Защита выключена"
+        log.text = AdBlockVpnService.recent.joinToString("\n")
         button.text = if (on) "Выключить" else "Включить"
     }
 

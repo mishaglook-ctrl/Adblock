@@ -8,6 +8,7 @@ import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -22,6 +23,8 @@ class AdBlockVpnService : VpnService() {
         const val ACTION_STOP = "com.example.adblock.STOP"
         @Volatile var running = false
         val blockedCount = AtomicInteger(0)
+        val recent = ConcurrentLinkedDeque<String>()
+        fun log(line: String) { recent.addFirst(line); while (recent.size > 40) recent.pollLast() }
         private const val DNS_ADDR = "10.0.0.1"
         private const val CLIENT_ADDR = "10.0.0.2"
         private const val UPSTREAM = "1.1.1.1"
@@ -93,8 +96,10 @@ class AdBlockVpnService : VpnService() {
             val name = parseName(query) ?: return
             val answer: ByteArray = if (blocklist.isBlocked(name)) {
                 blockedCount.incrementAndGet()
+                log("✕ $name")
                 nxdomain(query)
             } else {
+                log("✓ $name")
                 forward(query) ?: return
             }
             val reply = buildReply(p, ihl, answer)
